@@ -838,7 +838,6 @@ export function ConnectedAccounts({ showToast, addActivity, onPlatformsChanged }
               onConnect={() => handleConnectPlatformOAuth("youtube")}
               onDisconnect={() => handleDisconnect("youtube", "YouTube")}
             />
-            />
           </section>
         ) : null}
 
