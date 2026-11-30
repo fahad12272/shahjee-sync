@@ -102,6 +102,16 @@ const youtubePlatformSchema = new mongoose.Schema(
 )
 
 // Telegram bot — values AES-256-GCM encrypted store hoti hain
+const telegramPlatformSchema = new mongoose.Schema(
+  {
+    botToken: { type: String, default: "" },
+    chatId: { type: String, default: "" },
+    chatTitle: { type: String, default: "" },
+    connectedAt: { type: Date, default: null },
+  },
+  { _id: false },
+)
+
 const userSchema = new mongoose.Schema(
   {
     name: {
