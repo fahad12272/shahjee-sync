@@ -18,6 +18,10 @@ import {
   publishToTiktok,
   getFreshTiktokToken,
 } from "./tiktokPost.js"
+import {
+  publishToYoutube,
+  getFreshYoutubeToken,
+} from "./youtubePost.js"
 import { refreshThreadsToken } from "../utils/metaOAuth.js"
 import { refreshLinkedInToken } from "../utils/linkedinOAuth.js"
 import { refreshX2Token } from "../utils/xOAuth.js"
@@ -270,6 +274,31 @@ export async function publishPostNow(user, post) {
               `⏳ Post Now: TikTok video upload ho gayi, post_id pending (publishId: ${r.publishId})`,
             )
           }
+        } else if (platform === "youtube") {
+          const ytp = user?.platforms?.youtube
+          if (!ytp?.channelId || !ytp?.accessToken) {
+            throw new Error(
+              "YouTube connected nahi hai — Connected Accounts page pe connect karo",
+            )
+          }
+          if (!post.videoUrl) {
+            throw new Error(
+              "YouTube Shorts ke liye video zaroori hai — Create Post pe video upload karo (sirf image nahi jati)",
+            )
+          }
+          // Access token ~1 ghante ka — expiry qareeb ho to refresh (chained save)
+          const ytToken = await getFreshYoutubeToken(ytp, saveUser)
+          const r = await publishToYoutube({
+            videoUrl: post.videoUrl,
+            title: text,
+            description: text,
+            creds: {
+              accessToken: ytToken,
+              privacyStatus: process.env.YOUTUBE_PRIVACY_LEVEL || "private",
+            },
+          })
+          result.success = true
+          result.url = r.url
         } else {
           throw new Error(`${platform} abhi supported nahi hai`)
         }
