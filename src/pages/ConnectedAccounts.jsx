@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   Zap,
 } from "lucide-react"
-import { FaFacebookF, FaInstagram, FaLinkedinIn, FaThreads, FaTiktok, FaXTwitter } from "react-icons/fa6"
+import { FaFacebookF, FaInstagram, FaLinkedinIn, FaThreads, FaTiktok, FaXTwitter, FaYoutube } from "react-icons/fa6"
 import {
   apiConnectTelegram,
   apiConnectX,
@@ -20,11 +20,10 @@ import {
   apiStartXOAuth,
 } from "../api"
 
-// Abhi real posting: X, Telegram, Facebook, Instagram, Threads, LinkedIn —
-// YouTube Shorts agla batch
-const COMING_SOON = [
-  { name: "YouTube Shorts", icon: null, note: "Agla batch — video upload ke saath" },
-]
+// Abhi real posting: X, Telegram, Facebook, Instagram, Threads, LinkedIn,
+// TikTok, YouTube Shorts — sab 1-click OAuth. YouTube ab LIVE hai (Shorts
+// video upload ke saath), is liye Coming Soon list ab khali hai.
+const COMING_SOON = []
 
 const inputClass =
   "h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
@@ -816,6 +815,29 @@ export function ConnectedAccounts({ showToast, addActivity, onPlatformsChanged }
               note="Video wali post publish hoti hai (video bina post nahi jayegi). TikTok audit tak posts PRIVATE rahengi — audit ke baad public."
               onConnect={() => handleConnectPlatformOAuth("tiktok")}
               onDisconnect={() => handleDisconnect("tiktok", "TikTok")}
+            />
+
+            {/* ============ YouTube Shorts (Google OAuth) ============ */}
+            <OAuthCard
+              data={
+                platforms.youtube
+                  ? {
+                      ...platforms.youtube,
+                      handle: platforms.youtube.channelTitle,
+                      masked: { token: platforms.youtube.masked?.accessToken },
+                    }
+                  : null
+              }
+              disconnecting={disconnecting === "youtube"}
+              connecting={oauthConnecting === "youtube"}
+              connectingLabel="YouTube pe le ja rahe hain…"
+              icon={<FaYoutube aria-hidden="true" className="size-5" />}
+              iconBg="bg-red-600"
+              label="YouTube Shorts"
+              note="Vertical video (3 min se chhoti) seedha Short ban ke publish hoti hai — video wali post chahiye. Audit tak post PRIVATE reh sakti hai."
+              onConnect={() => handleConnectPlatformOAuth("youtube")}
+              onDisconnect={() => handleDisconnect("youtube", "YouTube")}
+            />
             />
           </section>
         ) : null}
