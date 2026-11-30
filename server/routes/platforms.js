@@ -59,6 +59,17 @@ import {
   exchangeTiktokCode,
   fetchTiktokUserInfo,
 } from "../utils/tiktokOAuth.js"
+import {
+  getGoogleConfig,
+  getGoogleRedirectUri,
+  createState as createGoogleState,
+  buildGoogleAuthorizeUrl,
+  serializeYoutubeCookie,
+  parseYoutubeCookie,
+  clearedYoutubeCookie,
+  exchangeGoogleCode,
+  fetchYouTubeChannel,
+} from "../utils/youtubeOAuth.js"
 
 // Social platform connections — secrets AES-256-GCM encrypted save hote hain
 // aur API se kabhi raw return NAHI hote (sirf masked preview).
@@ -148,6 +159,13 @@ router.get("/", protect, async (req, res) => {
           connectedAt: p.tiktok?.connectedAt || null,
           expiresAt: p.tiktok?.expiresAt || null,
           masked: { accessToken: maskSecret(p.tiktok?.accessToken) },
+        },
+        youtube: {
+          connected: Boolean(p.youtube?.channelId && p.youtube?.accessToken),
+          channelTitle: p.youtube?.channelTitle || "",
+          connectedAt: p.youtube?.connectedAt || null,
+          expiresAt: p.youtube?.expiresAt || null,
+          masked: { accessToken: maskSecret(p.youtube?.accessToken) },
         },
       },
     })
@@ -705,6 +723,99 @@ router.get("/tiktok/oauth/callback", async (req, res) => {
   }
 })
 
+// ---------- YouTube (Google OAuth 2.0 — 1-click connect) ----------
+
+// POST /api/platforms/youtube/oauth/start — authorize URL banao + state cookie
+router.post("/youtube/oauth/start", protect, async (req, res) => {
+  try {
+    const config = getGoogleConfig()
+    if (!config) {
+      return res.status(400).json({
+        success: false,
+        error:
+          "OAuth setup nahi hua — GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET env vars missing (Vercel mein add karo).",
+      })
+    }
+
+    const state = createGoogleState()
+    setOAuthCookie(
+      res,
+      serializeYoutubeCookie({
+        userId: String(req.user._id),
+        state,
+      }),
+    )
+
+    res.json({
+      success: true,
+      authorizeUrl: buildGoogleAuthorizeUrl({ state }),
+      redirectUri: getGoogleRedirectUri(),
+    })
+  } catch {
+    res.status(500).json({ success: false, error: "Server error — try again" })
+  }
+})
+
+// GET /api/platforms/youtube/oauth/callback — Google yahan user wapas bhejta hai.
+// userId signed cookie se aata hai (koi JWT header nahi).
+router.get("/youtube/oauth/callback", async (req, res) => {
+  const back = (status, reason) => {
+    const params = new URLSearchParams({ tt: status })
+    if (reason) params.set("reason", reason)
+    res.redirect(`/?${params.toString()}`)
+  }
+
+  try {
+    const { code, state, error, error_description } = req.query
+
+    if (error) {
+      return back(
+        "failed",
+        error_description || error || "Google ne authorize nahi kiya",
+      )
+    }
+    if (!code || !state) {
+      return back("failed", "Google se code nahi mila — dobara try karo")
+    }
+
+    const session = parseYoutubeCookie(req.headers.cookie)
+    if (!session) {
+      return back("failed", "Session expire ho gaya — dobara connect karo")
+    }
+    if (session.state !== state) {
+      return back("failed", "Security check fail — dobara try karo")
+    }
+
+    // code → tokens → channel profile
+    const tokens = await exchangeGoogleCode({ code: String(code) })
+    const profile = await fetchYouTubeChannel(tokens.access_token)
+
+    const user = await User.findById(session.userId)
+    if (!user) {
+      return back("failed", "Account nahi mila — login karke try karo")
+    }
+    user.platforms = user.platforms || {}
+    user.platforms.youtube = {
+      channelId: profile.channelId,
+      accessToken: encryptSecret(tokens.access_token),
+      refreshToken: tokens.refresh_token
+        ? encryptSecret(tokens.refresh_token)
+        : "",
+      expiresAt: new Date(Date.now() + (tokens.expires_in || 3600) * 1000),
+      channelTitle: profile.channelTitle || "",
+      avatarUrl: profile.avatarUrl || "",
+      connectedAt: new Date(),
+    }
+    await user.save()
+
+    setOAuthCookie(res, clearedYoutubeCookie())
+    return back("connected")
+  } catch (err) {
+    console.error("❌ YouTube OAuth callback error:", err.message)
+    return back("failed", err.message || "YouTube connection fail hui")
+  }
+})
+
 // PUT /api/platforms/x — manual keys fallback { apiKey, apiSecret, accessToken, accessSecret }
 router.put("/x", protect, async (req, res) => {
   try {
@@ -806,6 +917,7 @@ const DISCONNECTABLE = [
   "threads",
   "linkedin",
   "tiktok",
+  "youtube",
 ]
 
 router.delete("/:platform", protect, async (req, res) => {
