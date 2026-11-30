@@ -85,17 +85,23 @@ const tiktokPlatformSchema = new mongoose.Schema(
   { _id: false },
 )
 
-// Telegram bot — values AES-256-GCM encrypted store hoti hain
-const telegramPlatformSchema = new mongoose.Schema(
+// YouTube (Shorts) — Google OAuth 2.0 (access token ~1 ghanta, refresh token
+// long-term). channelId publish ke baad video link banane ka kaam aata hai
+// (youtube.com/watch?v={video_id} — video id API se hi milta hai)
+const youtubePlatformSchema = new mongoose.Schema(
   {
-    botToken: { type: String, default: "" },
-    chatId: { type: String, default: "" },
-    chatTitle: { type: String, default: "" },
+    channelId: { type: String, default: "" },
+    accessToken: { type: String, default: "" },
+    refreshToken: { type: String, default: "" },
+    expiresAt: { type: Date, default: null },
+    channelTitle: { type: String, default: "" },
+    avatarUrl: { type: String, default: "" },
     connectedAt: { type: Date, default: null },
   },
   { _id: false },
 )
 
+// Telegram bot — values AES-256-GCM encrypted store hoti hain
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -133,6 +139,7 @@ const userSchema = new mongoose.Schema(
       threads: { type: threadsPlatformSchema, default: () => ({}) },
       linkedin: { type: linkedinPlatformSchema, default: () => ({}) },
       tiktok: { type: tiktokPlatformSchema, default: () => ({}) },
+      youtube: { type: youtubePlatformSchema, default: () => ({}) },
     },
   },
   { timestamps: true },
