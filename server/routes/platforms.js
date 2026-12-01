@@ -938,7 +938,8 @@ router.delete("/:platform", protect, async (req, res) => {
         p?.pageToken ||
         (p?.userId && p?.accessToken) ||
         (p?.memberUrn && p?.accessToken) ||
-        (p?.openId && p?.accessToken),
+        (p?.openId && p?.accessToken) ||
+        (p?.channelId && p?.accessToken),
     )
     if (!hasConnection) {
       return res
