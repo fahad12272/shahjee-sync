@@ -26,12 +26,12 @@
   <header>
     <h1>Privacy Policy</h1>
     <p>Shahjee Sync — shahjee-sync.vercel.app</p>
-    <p class="updated">Last updated: November 2026</p>
+    <p class="updated">Last updated: December 2026</p>
   </header>
   <main>
     <div class="card">
       <h2>1. Overview</h2>
-      <p>Shahjee Sync is a social media scheduling web app. This policy explains what data we collect, how we use it and how you can delete it. We collect the minimum data needed to publish <strong>your own content to your own connected accounts</strong>.</p>
+      <p>Shahjee Sync is a social media scheduling web app. This policy explains what data we collect, how we use it and how you can delete it. We collect the minimum data needed to publish <strong>your own content to your own connected accounts</strong> (TikTok, YouTube and other platforms).</p>
 
       <h2>2. What Data We Collect</h2>
       <table>
@@ -39,10 +39,12 @@
         <tr><td>Account details (name, email, password hash)</td><td>To create and secure your Shahjee Sync login</td></tr>
         <tr><td>TikTok basic profile (display name, avatar, username, open_id)</td><td>To show which TikTok account is connected in your dashboard</td></tr>
         <tr><td>TikTok access &amp; refresh tokens</td><td>To publish videos to your TikTok account when you ask us to</td></tr>
+        <tr><td>YouTube channel profile (channel title, channel ID, avatar)</td><td>To show which YouTube channel is connected in your dashboard</td></tr>
+        <tr><td>YouTube access &amp; refresh tokens</td><td>To upload videos to your own YouTube channel when you ask us to</td></tr>
         <tr><td>Your posts (caption, image/video, schedule time)</td><td>To store and publish the content you create in the app</td></tr>
         <tr><td>Basic profile data from other platforms you connect (Facebook, Instagram, X, etc.)</td><td>Same purpose: display the connection and publish on your request</td></tr>
       </table>
-      <p>We do <strong>not</strong> collect TikTok video history, follower lists, direct messages, or any data about people who view your content.</p>
+      <p>We do <strong>not</strong> collect TikTok video history, follower lists, direct messages, or any data about people who view your content. We also do <strong>not</strong> collect your Google password, Gmail, Google Search history, or any other Google data beyond the YouTube channel profile described above.</p>
 
       <h2>3. How We Use TikTok Data (Login Kit &amp; Content Posting API)</h2>
       <ul>
@@ -52,37 +54,50 @@
         <li>You can disconnect your TikTok account at any time from Connected Accounts, which deletes the stored tokens immediately.</li>
       </ul>
 
-      <h2>4. Third Parties We Share Data With</h2>
+      <h2>4. How We Use Google / YouTube Data (Google OAuth 2.0 &amp; YouTube Data API v3)</h2>
+      <ul>
+        <li><strong>youtube.readonly:</strong> used only to read your own connected channel's title, channel ID and avatar so your dashboard can show which channel is connected.</li>
+        <li><strong>youtube.upload:</strong> used only to upload videos to <strong>your own YouTube channel</strong> when you explicitly click "Publish Now" or schedule a post targeted at YouTube. We never upload anything without your action.</li>
+        <li>A refresh token is stored only to keep your connection working (YouTube access tokens expire after about one hour). Tokens are stored encrypted (AES-256-GCM) and are never shared with anyone.</li>
+        <li>Disconnecting YouTube from Connected Accounts deletes the stored tokens immediately.</li>
+        <li>We do not use Google user data for advertising. We do not sell it. We do not allow humans to read it except to provide the service you asked for.</li>
+        <li>Shahjee Sync's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</li>
+        <li>You can revoke Shahjee Sync's access to your Google account at any time from <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
+      </ul>
+      <p>Related terms: <a href="https://policies.google.com/privacy">Google Privacy Policy</a> · <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a></p>
+
+      <h2>5. Third Parties We Share Data With</h2>
       <ul>
         <li><strong>TikTok API:</strong> your video and caption are sent to TikTok only when you publish.</li>
+        <li><strong>YouTube Data API:</strong> your video and caption are sent to YouTube only when you publish.</li>
         <li><strong>Cloudinary:</strong> your uploaded media is hosted there so it can be delivered to the destination platforms.</li>
         <li><strong>Meta / X / Telegram / LinkedIn / Threads APIs:</strong> content you choose to publish is sent to those platforms.</li>
         <li>We never sell your data. We never use your content to train models or for advertising.</li>
       </ul>
 
-      <h2>5. Data Storage &amp; Security</h2>
+      <h2>6. Data Storage &amp; Security</h2>
       <ul>
         <li>Data is stored in a secured cloud database (MongoDB Atlas) with access controls.</li>
-        <li>Platform access/refresh tokens are encrypted before storage.</li>
+        <li>Platform access/refresh tokens (including Google/YouTube tokens) are encrypted before storage.</li>
         <li>Passwords are stored as salted hashes and are never readable.</li>
       </ul>
 
-      <h2>6. Data Retention &amp; Deletion</h2>
+      <h2>7. Data Retention &amp; Deletion</h2>
       <ul>
         <li>Deleting a post removes its content and media reference from our database.</li>
         <li>Disconnecting a platform deletes that platform's tokens immediately.</li>
         <li>Deleting your account (Settings → Delete Account) removes your account, posts and all stored platform tokens.</li>
-        <li>You can also revoke our access from your TikTok app settings (TikTok → Settings → Security and permissions → manage app authorizations).</li>
+        <li>You can also revoke our access from your TikTok app settings (TikTok → Settings → Security and permissions → manage app authorizations) or from your Google account (<a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>).</li>
       </ul>
 
-      <h2>7. Children's Privacy</h2>
+      <h2>8. Children's Privacy</h2>
       <p>The Service is not directed at children under 13, and we do not knowingly collect their data.</p>
 
-      <h2>8. Changes to This Policy</h2>
+      <h2>9. Changes to This Policy</h2>
       <p>We may update this policy; the "Last updated" date will change. Material changes will be announced inside the app.</p>
 
-      <h2>9. Contact</h2>
-      <p>For privacy questions or data deletion requests, contact us through the app or at the support address shown inside the Service.</p>
+      <h2>10. Contact</h2>
+      <p>For privacy questions or data deletion requests, contact us at <strong>shahfahad491234@gmail.com</strong> or through the app.</p>
     </div>
   </main>
   <footer>© 2026 Shahjee Sync. All rights reserved.</footer>
