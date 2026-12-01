@@ -444,6 +444,7 @@ function WorkspaceApp({ onLogout, onUserUpdated, user }) {
         platforms.threads?.connected ? "Threads" : null,
         platforms.linkedin?.connected ? "LinkedIn" : null,
         platforms.tiktok?.connected ? "TikTok" : null,
+        platforms.youtube?.connected ? "YouTube Shorts" : null,
       ].filter(Boolean)
     : []
 
