@@ -42,7 +42,8 @@ async function uploadLinkedInImage({ imageUrl, memberUrn, accessToken }) {
   const initData = await initRes.json().catch(() => ({}))
   if (!initRes.ok) throw await readError(initRes)
   const value = initData?.value || initData || {}
-  if (!value?.uploadUrl || !value?.imageUrn) {
+  const imageUrn = value?.imageUrn || value?.image
+  if (!value?.uploadUrl || !imageUrn) {
     console.log("LinkedIn initializeUpload raw:", JSON.stringify(initData))
     throw new Error(
       `LinkedIn image upload URL nahi mila (${initRes.status}) — LinkedIn response: ${JSON.stringify(initData).slice(0, 200)}`,
@@ -65,7 +66,7 @@ async function uploadLinkedInImage({ imageUrl, memberUrn, accessToken }) {
     throw new Error(`LinkedIn image upload fail hui (${putRes.status})`)
   }
 
-  return value.imageUrn // e.g. urn:li:image:C4D03...
+  return imageUrn // e.g. urn:li:image:D5610AQH...
 }
 
 // Main publish — text (+ optional image). Post URN + feed URL return karta hai.
