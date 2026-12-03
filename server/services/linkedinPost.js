@@ -41,9 +41,12 @@ async function uploadLinkedInImage({ imageUrl, memberUrn, accessToken }) {
   })
   const initData = await initRes.json().catch(() => ({}))
   if (!initRes.ok) throw await readError(initRes)
-  const value = initData?.value
+  const value = initData?.value || initData || {}
   if (!value?.uploadUrl || !value?.imageUrn) {
-    throw new Error("LinkedIn image upload URL nahi mila")
+    console.log("LinkedIn initializeUpload raw:", JSON.stringify(initData))
+    throw new Error(
+      `LinkedIn image upload URL nahi mila (${initRes.status}) — LinkedIn response: ${JSON.stringify(initData).slice(0, 200)}`,
+    )
   }
 
   // 2) Image bytes download karo
