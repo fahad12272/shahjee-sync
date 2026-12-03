@@ -5,7 +5,7 @@
 //       learn.microsoft.com/linkedin/marketing/community-management/shares/images-api
 
 const API_BASE = "https://api.linkedin.com"
-const LINKEDIN_VERSION = "202506" // koi bhi recent monthly version chalega
+const LINKEDIN_VERSION = "202611" // LinkedIn version ~12 mahine chalta hai — 426 aaye to yahan naya YYYYMM dalo
 const MAX_TEXT = 3000 // LinkedIn post limit
 
 function apiHeaders(accessToken) {
