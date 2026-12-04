@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://shahjee-sync.vercel.app/sitemap.xml
