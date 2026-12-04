@@ -298,7 +298,7 @@ export function LandingPage({ onGetStarted, onLogin }) {
           </div>
 
           <h1 className="mx-auto max-w-4xl text-4xl font-bold leading-tight tracking-tight md:text-6xl md:leading-[1.1]">
-            One workspace.{" "}
+            Shahjee Sync — one workspace.{" "}
             <span className="bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-500 bg-clip-text text-transparent">
               Every platform.
             </span>
