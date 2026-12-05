@@ -12,10 +12,12 @@ import nodemailer from "nodemailer"
 let transporter = null
 
 if (process.env.SMTP_USER && process.env.SMTP_PASS) {
+  const port = Number(process.env.SMTP_PORT) || 465
   transporter = nodemailer.createTransport({
     host: process.env.SMTP_HOST || "smtp.gmail.com",
-    port: Number(process.env.SMTP_PORT) || 465,
-    secure: true,
+    port,
+    // 465 = direct TLS, 587 = STARTTLS — dono ab support hain
+    secure: port === 465,
     auth: {
       user: process.env.SMTP_USER,
       pass: process.env.SMTP_PASS,
