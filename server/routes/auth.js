@@ -167,7 +167,7 @@ router.post("/forgot-password", async (req, res) => {
       </div>`
 
     await transporter.sendMail({
-      from: `"Shahjee Sync" <${process.env.SMTP_USER}>`,
+      from: `"Shahjee Sync" <${process.env.EMAIL_FROM || process.env.SMTP_USER}>`,
       to: user.email,
       subject: "Reset your password — Shahjee Sync",
       html: emailHtml,
