@@ -17,6 +17,17 @@ router.post("/", async (req, res) => {
         .json({ success: false, error: "Post title is required" })
     }
 
+    // SERVER-OWNED STATUS (Fix #2): client sirf 2 intents bhej sakta hai —
+    // "Pending" (schedule/draft) ya "Published" (Post Now request).
+    // Final status + publishedAt sirf server ke publish results se bante hain.
+    const requestedStatus = status === "Published" ? "Published" : "Pending"
+
+    if (requestedStatus === "Published" && (!platforms || platforms.length === 0)) {
+      return res
+        .status(400)
+        .json({ success: false, error: "Select at least one platform to post now" })
+    }
+
     const post = await Post.create({
       title: title.trim(),
       caption: typeof caption === "string" ? caption : "",
@@ -25,30 +36,33 @@ router.post("/", async (req, res) => {
       platforms,
       date,
       time,
-      status,
+      status: requestedStatus,
       scheduledAt: scheduledAt ? new Date(scheduledAt) : null,
-      publishedAt: status === "Published" ? new Date() : null,
+      publishedAt: null, // sirf successful publish ke baad server set karta hai
       user: req.user._id,
     })
-
     // "Post Now" — post ko connected platforms pe TURANT publish karo.
     // (Pehle yahan sirf DB save hota tha — FB/IG pe kuch nahi jata tha,
     //  real posting sirf scheduled posts ke cron mein hoti thi.)
     if (post.status === "Published") {
       try {
         post.publishResults = await publishPostNow(req.user, post)
-        // FIX: sab platforms fail ho to "Failed" mark karo — pehle har haal
-        // mein Published dikh rahi thi jabke publish hui hi nahi thi
+        // SERVER-OWNED STATUS: sab platforms fail -> "Failed", kuch ok ->
+        // publishedAt set (real publish hone ke baad hi)
         const okCount = (post.publishResults || []).filter((r) => r.success).length
         if (okCount === 0 && (post.platforms?.length || 0) > 0) {
           post.status = "Failed"
+        } else if (okCount > 0) {
+          post.publishedAt = new Date()
         }
         await post.save()
         console.log(
           `⚡ Post Now: "${post.title}" (${post._id}) — status: ${post.status}, platforms OK: ${okCount}/${post.platforms?.length || 0}`,
         )
       } catch (err) {
-        // Publish fail ho to bhi post DB mein rahe — error publishResults mein hoga
+        // Publish fail -> "Failed" mark karo (pehle "Published" hi reh jati thi)
+        post.status = "Failed"
+        await post.save().catch(() => {})
         console.error("❌ Post Now publish error:", err.message)
       }
     }
@@ -93,6 +107,16 @@ router.put("/:id", async (req, res) => {
       return res.status(403).json({
         success: false,
         error: "Not allowed — this post belongs to another user",
+      })
+    }
+
+    // SERVER-OWNED STATUS (Fix #2): PUT se status sirf "Pending" ho sakta hai —
+    // warna koi bhi user apni post ko bina publish kiye "Published" mark kar
+    // sakta tha. Real status sirf Post Now (POST /) aur cron set karte hain.
+    if (req.body.status !== undefined && req.body.status !== "Pending") {
+      return res.status(400).json({
+        success: false,
+        error: "Status is managed by the server — use Post Now to publish",
       })
     }
 
