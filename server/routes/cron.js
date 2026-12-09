@@ -92,7 +92,29 @@ router.get("/publish", async (req, res) => {
 
     let platformAttempts = 0
 
-    for (const post of duePosts) {
+    for (const ref of duePosts) {
+      // ATOMIC CLAIM (Fix #3): Vercel cron + cron-job.org ek hi waqt pe chal
+      // rahe hon to sirf EK run post ko process karta hai, doosra skip karta
+      // hai (warna double publish hota tha). 10 min purana lock = stale
+      // (crashed run ka), dobara claim allowed.
+      const post = await Post.findOneAndUpdate(
+        {
+          _id: ref._id,
+          status: "Pending",
+          $or: [
+            { publishLock: { $ne: true } },
+            { publishLockAt: { $lte: new Date(Date.now() - 10 * 60 * 1000) } },
+          ],
+        },
+        { $set: { publishLock: true, publishLockAt: new Date() } },
+        { new: true },
+      )
+      if (!post) {
+        console.log(
+          `⏭️ Cron: "${ref.title}" (${ref._id}) — doosre run ne claim kar liya, skip`,
+        )
+        continue
+      }
       const platforms = Array.isArray(post.platforms) ? post.platforms : []
       if (platforms.length > 0) {
         const user = await getUser(post.user)
@@ -369,18 +391,36 @@ router.get("/publish", async (req, res) => {
           }
           results.push(result)
           platformAttempts += 1
+          // INCREMENTAL SAVE (Fix #3): har platform ke baad save — agar function
+          // 60s timeout mein mar gaya to jo publish ho chuka wo DB mein save
+          // rahega aur agla run usay skip karega (duplicate publish nahi hoga)
+          post.publishResults = results
+          await post.save()
         }
         post.publishResults = results
       }
 
-      // FIX: pehle bina results dekhe "Published" mark hota tha — sab platforms
-      // fail hone par bhi post Published dikh rahi thi (user confusion).
-      // Ab: kam az kam 1 platform success ho to Published, warna Failed.
+      // HONEST STATUS (Fix #3): sab platforms ok -> Published, kuch fail ->
+      // "Partially Published", sab fail -> Failed (ab dashboard pe poora sach)
       const okCount = (post.publishResults || []).filter(
         (r) => r.success,
       ).length
-      if (platforms.length === 0 || okCount > 0) {
+      if (platforms.length === 0) {
+        post.status = "Failed"
+        post.publishResults = [
+          {
+            platform: "none",
+            success: false,
+            url: "",
+            error: "No platforms selected",
+            at: now,
+          },
+        ]
+      } else if (okCount === platforms.length) {
         post.status = "Published"
+        post.publishedAt = now
+      } else if (okCount > 0) {
+        post.status = "Partially Published"
         post.publishedAt = now
       } else {
         post.status = "Failed"
