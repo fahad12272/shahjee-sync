@@ -47,12 +47,17 @@ router.post("/", async (req, res) => {
     if (post.status === "Published") {
       try {
         post.publishResults = await publishPostNow(req.user, post)
-        // SERVER-OWNED STATUS: sab platforms fail -> "Failed", kuch ok ->
-        // publishedAt set (real publish hone ke baad hi)
+        // SERVER-OWNED STATUS (Fix #3): sab fail -> "Failed", kuch fail ->
+        // "Partially Published", sab ok -> "Published" (cron jaisa hi sach)
         const okCount = (post.publishResults || []).filter((r) => r.success).length
-        if (okCount === 0 && (post.platforms?.length || 0) > 0) {
+        const total = post.platforms?.length || 0
+        if (okCount === 0) {
           post.status = "Failed"
-        } else if (okCount > 0) {
+        } else if (okCount < total) {
+          post.status = "Partially Published"
+          post.publishedAt = new Date()
+        } else {
+          post.status = "Published"
           post.publishedAt = new Date()
         }
         await post.save()
