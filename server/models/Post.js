@@ -27,9 +27,13 @@ const postSchema = new mongoose.Schema(
     time: { type: String, default: "" },
     status: {
       type: String,
-      enum: ["Pending", "Published", "Failed"],
+      enum: ["Pending", "Published", "Partially Published", "Failed"],
       default: "Pending",
     },
+    // ATOMIC CLAIM lock (Fix #3) — cron claim karta hai; 10 min purana lock
+    // stale samjha jata hai (crashed run ka) taake post kabhi stuck na ho
+    publishLock: { type: Boolean, default: false },
+    publishLockAt: { type: Date, default: null },
     // Exact scheduled time (ISO) — scheduler isi se decide karta hai
     scheduledAt: { type: Date, default: null },
     // Kab actually publish hua
