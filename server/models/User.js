@@ -137,6 +137,9 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: Date.now,
     },
+    // SESSION REVOKE (Fix #4): password reset/change pe +1 hota hai —
+    // saare purane JWT tokens invalid (revoke-all-sessions mechanism)
+    tokenVersion: { type: Number, default: 0 },
     // Password reset (kabhi expire hone wale reset tokens)
     resetTokenHash: { type: String, default: "" },
     resetTokenExpiry: { type: Date, default: null },
