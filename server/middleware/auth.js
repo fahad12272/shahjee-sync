@@ -27,6 +27,17 @@ const protect = async (req, res, next) => {
       })
     }
 
+    // SESSION REVOKE (Fix #4): password reset/change ke baad tokenVersion
+    // barh jata hai — purane tokens (purani devices) yahan pakre jate hain.
+    // Purane tokens mein tokenVersion nahi hota tha => ?? 0 => match => OK.
+    if ((decoded.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)) {
+      return res.status(401).json({
+        success: false,
+        error:
+          "Session expired — password change ho gaya, dobara login karein",
+      })
+    }
+
     req.user = user
     next()
   } catch (error) {
