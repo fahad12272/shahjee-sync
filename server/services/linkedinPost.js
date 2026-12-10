@@ -4,6 +4,8 @@
 // Docs: learn.microsoft.com/linkedin/marketing/community-management/shares/posts-api
 //       learn.microsoft.com/linkedin/marketing/community-management/shares/images-api
 
+import { assertSafeMediaUrl } from "../utils/mediaGuard.js"
+
 const API_BASE = "https://api.linkedin.com"
 const LINKEDIN_VERSION = "202611" // LinkedIn version ~12 mahine chalta hai — 426 aaye to yahan naya YYYYMM dalo
 const MAX_TEXT = 3000 // LinkedIn post limit
@@ -31,8 +33,10 @@ async function readError(res) {
   return new Error(msg || `LinkedIn API error ${res.status}`)
 }
 
-// Cloudinary (ya koi bhi public URL) se image uthao, LinkedIn pe upload karo → image URN
+// Cloudinary se image uthao, LinkedIn pe upload karo → image URN
 async function uploadLinkedInImage({ imageUrl, memberUrn, accessToken }) {
+  // SSRF GUARD (Fix #5): sirf Cloudinary URLs — baaki sab reject
+  assertSafeMediaUrl(imageUrl, "LinkedIn image")
   // 1) Upload URL + image URN lo
   const initRes = await fetch(`${API_BASE}/rest/images?action=initializeUpload`, {
     method: "POST",
