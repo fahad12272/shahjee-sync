@@ -1,4 +1,5 @@
 import crypto from "node:crypto"
+import { assertSafeMediaUrl } from "../utils/mediaGuard.js"
 
 // X (Twitter) API v2 publishing — zero dependencies
 // Do auth tarike:
@@ -85,6 +86,8 @@ export async function verifyXCredentials(creds) {
 // Image ko X pe upload karo — v2 chunked flow (INIT → APPEND → FINALIZE)
 // Dono auth types support karta hai (Bearer + OAuth 1.0a)
 async function uploadXMedia(imageUrl, auth) {
+  // SSRF GUARD (Fix #5): sirf Cloudinary URLs — baaki sab reject
+  assertSafeMediaUrl(imageUrl, "X image")
   const imgRes = await fetch(imageUrl)
   if (!imgRes.ok) throw new Error(`Image download fail: HTTP ${imgRes.status}`)
   const buffer = Buffer.from(await imgRes.arrayBuffer())
