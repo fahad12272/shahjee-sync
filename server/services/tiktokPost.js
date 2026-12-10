@@ -15,6 +15,7 @@
 
 import { decryptSecret, encryptSecret } from "../utils/secureStore.js"
 import { refreshTiktokToken } from "../utils/tiktokOAuth.js"
+import { assertSafeMediaUrl } from "../utils/mediaGuard.js"
 
 const TIKTOK_API = "https://open.tiktokapis.com"
 
@@ -67,6 +68,8 @@ function friendlyTiktokError(error) {
 
 // Video ko Cloudinary se RAM mein download karo (buffer, streaming nahi)
 async function downloadVideo(videoUrl) {
+  // SSRF GUARD (Fix #5): sirf Cloudinary URLs — baaki sab reject
+  assertSafeMediaUrl(videoUrl, "TikTok video")
   const res = await fetch(videoUrl)
   if (!res.ok) {
     throw new Error(`Video download fail hui (HTTP ${res.status}) — Cloudinary URL check karo`)
