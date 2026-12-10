@@ -81,7 +81,7 @@ router.post("/login", async (req, res) => {
         .json({ success: false, error: "Incorrect password. Try again." })
     }
 
-    const token = generateToken(user._id)
+    const token = generateToken(user._id, user.tokenVersion ?? 0)
 
     res.json({
       success: true,
