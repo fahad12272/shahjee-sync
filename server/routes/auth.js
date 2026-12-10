@@ -10,8 +10,13 @@ const router = express.Router()
 
 const APP_URL = process.env.APP_URL || "https://shahjee-sync.vercel.app"
 
-const generateToken = (userId) =>
-  jwt.sign({ userId }, process.env.JWT_SECRET, { expiresIn: "7d" })
+// SESSION-SCOPED TOKENS (Fix #4): token mein tokenVersion chalta hai —
+// password reset/change pe version barhta hai aur saare purane tokens
+// turant invalid ho jate hain (purani logged-in devices logout)
+const generateToken = (userId, tokenVersion = 0) =>
+  jwt.sign({ userId, tokenVersion }, process.env.JWT_SECRET, {
+    expiresIn: "7d",
+  })
 
 router.post("/signup", async (req, res) => {
   try {
@@ -33,7 +38,7 @@ router.post("/signup", async (req, res) => {
     }
 
     const user = await User.create({ name, email, password })
-    const token = generateToken(user._id)
+    const token = generateToken(user._id, user.tokenVersion ?? 0)
 
     res.status(201).json({
       success: true,
@@ -221,6 +226,8 @@ router.post("/reset-password", async (req, res) => {
     user.password = password
     user.resetTokenHash = ""
     user.resetTokenExpiry = null
+    // SESSION REVOKE (Fix #4): version +1 => saare purane login tokens mar
+    user.tokenVersion = (user.tokenVersion || 0) + 1
     await user.save()
 
     res.json({
@@ -318,8 +325,10 @@ router.put("/password", protect, async (req, res) => {
 
     // pre-save hook khud bcrypt hash kar dega
     user.password = newPassword
+    // SESSION REVOKE (Fix #4): version +1 => doosri devices ki purani
+    // sessions khatam (is device pe bhi naya login mangega)
+    user.tokenVersion = (user.tokenVersion || 0) + 1
     await user.save()
-
     res.json({
       success: true,
       message: "Password change ho gaya! 🔐",
