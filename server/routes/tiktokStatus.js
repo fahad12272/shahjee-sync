@@ -1,6 +1,5 @@
 import express from "express"
-import jwt from "jsonwebtoken"
-import User from "../models/User.js"
+import { protect } from "../middleware/auth.js"
 import { getFreshTiktokToken } from "../services/tiktokPost.js"
 
 // TikTok publish status checker — debug/diagnostic tool.
@@ -15,8 +14,8 @@ import { getFreshTiktokToken } from "../services/tiktokPost.js"
 // Use:
 //   GET /api/tiktok-status?publishId=7xxxxxxxxxxxxx
 //   Header: Authorization: Bearer <login token>
-//   (Diagnostic convenience: &token=<login token> query mein bhi chal jata hai
-//    taake browser se seedha URL khol kar test ho sake.)
+//   (Fix #6: query-token fallback hata diya — JWT URL mein leak hota hai
+//    — logs, history, referrer. Ab sirf Authorization header.)
 //
 // publishId kahan se milega? Vercel Runtime Logs mein ye line:
 //   ✅ TikTok publish khatam — mode: draft | publishId: mila | ...
@@ -26,41 +25,11 @@ const router = express.Router()
 
 const STATUS_URL = "https://open.tiktokapis.com/v2/post/publish/status/fetch/"
 
-router.get("/", async (req, res) => {
+// Fix #6: protect middleware — Authorization header se hi token, aur
+// tokenVersion check bhi lagta hai (password change → purana token reject)
+router.get("/", protect, async (req, res) => {
   try {
-    // Token: pehle Authorization header (spa ka normal tareeqa), warna
-    // diagnostic ke liye ?token= query param
-    let token = ""
-    const authHeader = req.headers.authorization
-    if (authHeader && authHeader.startsWith("Bearer ")) {
-      token = authHeader.split(" ")[1]
-    }
-    if (!token && req.query.token) {
-      token = String(req.query.token)
-    }
-    if (!token) {
-      return res
-        .status(401)
-        .json({ success: false, error: "Token missing — login token chahiye" })
-    }
-
-    let userId
-    try {
-      const decoded = jwt.verify(token, process.env.JWT_SECRET)
-      userId = decoded.userId
-    } catch {
-      return res.status(401).json({
-        success: false,
-        error: "Token galat ya expire — app mein login karke naya token lo",
-      })
-    }
-
-    const user = await User.findById(userId).select("-password")
-    if (!user) {
-      return res
-        .status(401)
-        .json({ success: false, error: "User nahi mila" })
-    }
+    const user = req.user
 
     const tkp = user?.platforms?.tiktok
     if (!tkp?.openId || !tkp?.accessToken) {
