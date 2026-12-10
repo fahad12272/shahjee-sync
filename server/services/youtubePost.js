@@ -21,6 +21,7 @@
 
 import { decryptSecret, encryptSecret } from "../utils/secureStore.js"
 import { refreshGoogleToken } from "../utils/youtubeOAuth.js"
+import { assertSafeMediaUrl } from "../utils/mediaGuard.js"
 
 const UPLOAD_BASE = "https://www.googleapis.com/upload/youtube/v3/videos"
 
@@ -61,6 +62,8 @@ function guessVideoMime(videoUrl) {
 
 // Video ko Cloudinary se RAM mein download karo (buffer, streaming nahi)
 async function downloadVideo(videoUrl) {
+  // SSRF GUARD (Fix #5): sirf Cloudinary URLs — baaki sab reject
+  assertSafeMediaUrl(videoUrl, "YouTube video")
   const res = await fetch(videoUrl)
   if (!res.ok) {
     throw new Error(
