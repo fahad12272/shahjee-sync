@@ -80,6 +80,7 @@ app.use(
   [
     "/api/auth/login",
     "/api/auth/signup",
+    "/api/auth/google",
     "/api/auth/forgot-password",
     "/api/auth/reset-password",
   ],
