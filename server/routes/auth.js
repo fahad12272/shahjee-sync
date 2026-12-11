@@ -95,6 +95,103 @@ router.post("/login", async (req, res) => {
   }
 })
 
+// POST /api/auth/google — Google Sign-In (GIS ID token verify)
+// Frontend Google button se credential (ID token) aata hai. Hum:
+//  1) Google ke tokeninfo endpoint se verify karte hain (signature/exp/iss)
+//  2) aud hamare GOOGLE_CLIENT_ID ka ho — warna reject
+//  3) email_verified ho — warna reject (sirf verified emails par bharosa)
+//  4) Email mojood ho to LOGIN (existing account), warna NAYA account banado
+//     (random password set hota hai — user chahe to forgot-password se
+//      apna password set kar sakta hai)
+router.post("/google", async (req, res) => {
+  try {
+    const { credential } = req.body
+
+    if (!credential || typeof credential !== "string") {
+      return res
+        .status(400)
+        .json({ success: false, error: "Google credential missing hai" })
+    }
+
+    const clientId = process.env.GOOGLE_CLIENT_ID
+    if (!clientId) {
+      return res.status(400).json({
+        success: false,
+        error: "Google login configured nahi hai — GOOGLE_CLIENT_ID set karein",
+      })
+    }
+
+    // Google tokeninfo — invalid/tampered token pe Google khud error deta hai
+    const infoRes = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`,
+    )
+    const info = await infoRes.json().catch(() => null)
+
+    if (!infoRes.ok || !info) {
+      return res.status(401).json({
+        success: false,
+        error: "Google token invalid ya expire — dobara try karein",
+      })
+    }
+
+    // Ye token SIRF hamari app ke liye jari hua ho
+    if (info.aud !== clientId) {
+      return res.status(401).json({
+        success: false,
+        error: "Google token is app ke liye nahi hai",
+      })
+    }
+
+    // Sirf verified emails par bharosa — warna koi kisi ke email se ghus sakta
+    if (info.email_verified !== "true" && info.email_verified !== true) {
+      return res.status(401).json({
+        success: false,
+        error:
+          "Google email verified nahi hai — pehle Google account mein email verify karein",
+      })
+    }
+
+    const email = String(info.email || "").toLowerCase().trim()
+    const name = String(info.name || "Google User").trim() || "Google User"
+    if (!email) {
+      return res.status(401).json({
+        success: false,
+        error: "Google account mein email nahi mila",
+      })
+    }
+
+    let user = await User.findOne({ email })
+
+    if (!user) {
+      // Naya account — password schema required hai isliye strong random
+      // password set karte hain (pre-save hook bcrypt hash kar dega)
+      const randomPassword = crypto.randomBytes(24).toString("hex")
+      user = await User.create({ name, email, password: randomPassword })
+    }
+
+    const token = generateToken(user._id, user.tokenVersion ?? 0)
+
+    res.json({
+      success: true,
+      message: "Google login successful! 🚀",
+      token,
+      user: { id: user._id, name: user.name, email: user.email },
+    })
+  } catch (error) {
+    console.error("❌ GOOGLE LOGIN ERROR:", error)
+    res.status(500).json({ success: false, error: "Server error — try again" })
+  }
+})
+
+// GET /api/auth/google/client-id — frontend GIS button ko client ID chahiye
+// (client ID public hota hai — secret nahi, isliye ye route open hai)
+router.get("/google/client-id", (req, res) => {
+  res.json({
+    success: true,
+    clientId: process.env.GOOGLE_CLIENT_ID || "",
+  })
+})
+
 router.get("/me", protect, async (req, res) => {
   try {
     res.json({
