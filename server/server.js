@@ -33,8 +33,10 @@ const allowedOrigins = [
   "https://shahjee-sync.vercel.app",
 ]
 
-// Kisi bhi Vercel project/preview URL (***.vercel.app) ko bhi allow karo
-const isVercelUrl = (origin) => /^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(origin)
+// Sirf IS project ke preview URLs (shahjee-sync-***.vercel.app) allow —
+// doosre logon ke vercel projects ab nahi (Fix #7)
+const isVercelUrl = (origin) =>
+  /^https:\/\/shahjee-sync-[a-z0-9-]+\.vercel\.app$/.test(origin)
 
 app.use(
   cors({
@@ -84,6 +86,11 @@ app.use(
   authLimiter,
 )
 
+// ---------- Body parser (explicit 1MB cap) ----------
+// PEHLE body parse hota hai — warna sanitizer ke waqt req.body undefined
+// hota tha aur JSON ki $ / . keys bina clean ke routes tak jati thin (Fix #7)
+app.use(express.json({ limit: "1mb" }))
+
 // ---------- NoSQL injection sanitizer ----------
 // Body/params/query keys jo $ se shuru hote hain ya . rakhte hain — unhe hata do
 // (Express 5 compatible: sirf object keys mutate karte hain, reassign nahi)
@@ -108,9 +115,6 @@ app.use((req, res, next) => {
   }
   next()
 })
-
-// ---------- Body parser (explicit 1MB cap) ----------
-app.use(express.json({ limit: "1mb" }))
 
 app.get("/api/health", (req, res) => {
   res.json({
