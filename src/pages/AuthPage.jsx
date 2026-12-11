@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import {
   ArrowLeft,
   ArrowRight,
@@ -10,7 +10,12 @@ import {
   User as UserIcon,
   Zap,
 } from "lucide-react"
-import { apiSignup, apiLogin } from "../api"
+import {
+  apiSignup,
+  apiLogin,
+  apiGoogleLogin,
+  apiGoogleClientId,
+} from "../api"
 
 export function AuthPage({ mode, onAuth, onBack, onSwitchMode }) {
   const [name, setName] = useState("")
@@ -20,8 +25,66 @@ export function AuthPage({ mode, onAuth, onBack, onSwitchMode }) {
   const [error, setError] = useState(null)
   // Login/signup API call ke dauran button spinner + disable — user ko feedback mile
   const [loading, setLoading] = useState(false)
+  // Google Sign-In (Sprint C): GIS button tabhi render hota hai jab backend
+  // GOOGLE_CLIENT_ID configured ho (warna section chhupa rehta hai)
+  const [googleClientId, setGoogleClientId] = useState("")
+  const googleBtnRef = useRef(null)
 
   const isSignup = mode === "signup"
+
+  // Google ka credential (ID token) milte hi backend pe verify + login
+  const handleGoogleCredential = async (response) => {
+    if (!response?.credential) return
+    setError(null)
+    setLoading(true)
+    try {
+      const user = await apiGoogleLogin(response.credential)
+      onAuth(user)
+    } catch (error) {
+      setError(error.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Client ID backend se lo (env-driven) + GIS button render karo
+  useEffect(() => {
+    let cancelled = false
+
+    apiGoogleClientId()
+      .then((clientId) => {
+        if (cancelled) return
+        if (!clientId) return // Google login configured nahi — section chhupa
+        setGoogleClientId(clientId)
+
+        const initWhenReady = () => {
+          if (cancelled) return
+          if (!window.google?.accounts?.id || !googleBtnRef.current) {
+            setTimeout(initWhenReady, 150) // GIS script async load hota hai
+            return
+          }
+          window.google.accounts.id.initialize({
+            client_id: clientId,
+            callback: handleGoogleCredential,
+          })
+          window.google.accounts.id.renderButton(googleBtnRef.current, {
+            theme: "outline",
+            size: "large",
+            width: 384,
+            text: "continue_with",
+            shape: "pill",
+          })
+        }
+        initWhenReady()
+      })
+      .catch(() => {
+        // Google login optional hai — client id na mile to email/password hi
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const handleSubmit = async (event) => {
     event.preventDefault()
@@ -218,6 +281,21 @@ export function AuthPage({ mode, onAuth, onBack, onSwitchMode }) {
                 </p>
               )}
             </form>
+
+            {googleClientId && (
+              <>
+                <div className="my-5 flex items-center gap-3">
+                  <span className="h-px flex-1 bg-slate-200" />
+                  <span className="text-xs font-semibold text-slate-400">
+                    or
+                  </span>
+                  <span className="h-px flex-1 bg-slate-200" />
+                </div>
+                <div className="flex justify-center">
+                  <div ref={googleBtnRef}></div>
+                </div>
+              </>
+            )}
 
             <p className="mt-6 text-center text-sm text-slate-500">
               {isSignup
