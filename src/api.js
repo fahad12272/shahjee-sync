@@ -25,6 +25,7 @@ const transformPost = (post) => ({ ...post, id: post._id })
 const PUBLIC_AUTH_ENDPOINTS = [
   "/auth/login",
   "/auth/signup",
+  "/auth/google",
   "/auth/forgot-password",
   "/auth/reset-password",
   "/auth/password", // galat current password bhi 401 deta hai
@@ -78,6 +79,21 @@ export async function apiLogin(email, password) {
   const data = await apiRequest("/auth/login", {
     method: "POST",
     body: JSON.stringify({ email, password }),
+  })
+  setToken(data.token)
+  return data.user
+}
+
+// ---------- Google Sign-In (Sprint C) ----------
+export async function apiGoogleClientId() {
+  const data = await apiRequest("/auth/google/client-id")
+  return data.clientId || ""
+}
+
+export async function apiGoogleLogin(credential) {
+  const data = await apiRequest("/auth/google", {
+    method: "POST",
+    body: JSON.stringify({ credential }),
   })
   setToken(data.token)
   return data.user
