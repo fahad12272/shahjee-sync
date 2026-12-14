@@ -770,6 +770,25 @@ export function LandingPage({ onGetStarted, onLogin }) {
                 <span className="font-bold text-slate-900">Shah Fahad</span>
               </div>
             </div>
+            <div className="flex items-center gap-5 text-xs font-medium text-slate-500">
+              <a
+                className="transition hover:text-indigo-600"
+                href="/privacy.html"
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                Privacy Policy
+              </a>
+              <span className="text-slate-300">·</span>
+              <a
+                className="transition hover:text-indigo-600"
+                href="/terms.html"
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                Terms of Service
+              </a>
+            </div>
             <p className="text-xs text-slate-400">
               © {new Date().getFullYear()} Shah Fahad · Shahjee Sync. All
               rights reserved.
