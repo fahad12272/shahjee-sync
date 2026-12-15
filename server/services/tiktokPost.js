@@ -143,8 +143,24 @@ async function pollTiktokStatus({ publishId, accessToken, deadlineMs, draftMode 
     if (!data) continue
 
     if (data.status === "FAILED") {
-      const reason = data.fail_reason?.[0]?.fail_reason_str || "unknown"
-      throw new Error(`TikTok publish fail hui — ${reason}`)
+      // fail_reason 2 shapes mein aata hai: ["string"] ya
+      // [{ fail_reason_str, fail_reason_code }] — dono handle karo,
+      // warna UI mein sirf "unknown" dikhta hai aur asli reason chhup jata hai
+      const fr = Array.isArray(data.fail_reason)
+        ? data.fail_reason[0]
+        : data.fail_reason
+      const reason =
+        (typeof fr === "string" && fr) ||
+        fr?.fail_reason_str ||
+        fr?.fail_reason_code ||
+        fr?.message ||
+        JSON.stringify(data.fail_reason || data || null)
+      console.log(
+        `❌ TikTok FAILED — raw fail_reason: ${JSON.stringify(data.fail_reason || null)} | raw data: ${JSON.stringify(data)}`,
+      )
+      throw new Error(
+        `TikTok publish fail hui — ${String(reason || "unknown").slice(0, 300)}`,
+      )
     }
 
     // Draft mode: video inbox mein pohnch gayi = kamyab
