@@ -11,7 +11,7 @@ const TOKEN_URL = `${API_BASE}/2/oauth2/token`
 const ME_URL = `${API_BASE}/2/users/me`
 
 // tweet.write = posting, users.read = handle lena, offline.access = refresh token
-const SCOPES = "tweet.read tweet.write users.read offline.access"
+const SCOPES = "tweet.read tweet.write users.read offline.access media.write"
 
 // Callback URL — X developer app mein YEHI register hona chahiye (bilkul same)
 export function getRedirectUri() {
